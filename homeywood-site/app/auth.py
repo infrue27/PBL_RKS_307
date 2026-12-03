@@ -13,6 +13,7 @@ auth_bp = Blueprint("auth", __name__, url_prefix="/api")
 
 USERNAME_RE = re.compile(r"^[a-zA-Z0-9._]{3,30}$")
 
+email = re.sub(r'[\r\n\t]', '', raw_email).strip().lower()
 
 def user_to_dict(user):
     return {
