@@ -86,9 +86,20 @@ def register():
 
 @auth_bp.route("/login", methods=["POST"])
 def login():
-    data = request.get_json(silent=True) or {}
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Payload JSON tidak valid."}), 400
+
+    raw_email = data.get("email")
+    raw_password = data.get("password")
+
+    # Defense A10: Tolak jika tipe data bukan string (cegah TypeError/AttributeError 500)
+    if not isinstance(raw_email, str) or not isinstance(raw_password, str):
+        return jsonify({"error": "Format input tidak valid. Email dan password harus berupa teks."}), 400
+
+    # Defense A09: Hapus karakter newline (\r\n) sebelum masuk ke log
     email = re.sub(r'[\r\n\t]', '', raw_email).strip().lower()
-    password = data.get("password") or ""
+    password = raw_password
 
     if not email or not password:
         return jsonify({"error": "Isi email dan password."}), 400
