@@ -8,7 +8,7 @@ WORKDIR /app
 
 # Dependensi dulu supaya layer ter-cache
 COPY requirements.txt .
-RUN pip install -r requirements.txt gunicorn
+RUN pip install --require-hashes -r requirements.txt
 
 COPY . .
 

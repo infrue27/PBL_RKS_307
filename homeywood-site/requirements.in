@@ -9,3 +9,4 @@ openpyxl
 reportlab
 Flask-Migrate
 Flask-WTF
+gunicorn
