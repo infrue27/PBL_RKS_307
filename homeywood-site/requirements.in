@@ -1,0 +1,11 @@
+Flask
+Flask-SQLAlchemy
+Flask-Login
+PyMySQL
+cryptography
+python-dotenv
+requests
+openpyxl
+reportlab
+Flask-Migrate
+Flask-WTF
