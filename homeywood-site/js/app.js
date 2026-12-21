@@ -701,6 +701,19 @@ function compressImage(file,max,q){
       img.src=fr.result; };
     fr.readAsDataURL(file); });
 }
+
+function validProof(f){
+  if(!["image/jpeg","image/png"].includes(f.type)){ toast("Format harus JPG atau PNG."); return false; }
+  if(f.size > 5*1024*1024){ toast("Ukuran file maksimal 5 MB."); return false; }
+  return true;
+}
+
+function handleProof(inp){
+  const f=inp.files&&inp.files[0]; if(!f) return;
+  if(!validProof(f)){ inp.value=""; return; }   // menggantikan baris if(!f.type.startsWith("image/")) ...
+  compressImage(f,900,0.72).then(d=>{ paymentProof=d; renderCheckout(); toast("Bukti pembayaran terlampir."); }).catch(()=>toast("Gagal membaca gambar."));
+}
+
 function handleProof(inp){
   const f=inp.files&&inp.files[0]; if(!f) return;
   if(!f.type.startsWith("image/")){ toast("File harus berupa gambar (JPG/PNG)."); return; }
@@ -710,7 +723,7 @@ function clearProof(){ paymentProof=null; renderCheckout(); }
 function renderProofBox(){
   return `<div class="proof-box">
     <div style="font-weight:600;font-size:14px;margin-bottom:8px">Bukti Pembayaran <span style="color:var(--err)">* wajib</span></div>
-    <input type="file" accept="image/*" onchange="handleProof(this)">
+    <input type="file" accept="image/jpeg,image/png" onchange="handleProof(this)">
     ${paymentProof ? `<div><img class="proof-preview" src="${paymentProof}" alt="Bukti pembayaran"></div><button class="btn btn-danger btn-sm" onclick="clearProof()">Hapus bukti</button>`
       : `<p class="muted" style="font-size:12px;margin:8px 0 0">Unggah screenshot/foto bukti transfer atau QRIS setelah membayar.</p>`}
   </div>`;
@@ -857,6 +870,7 @@ let qrisPoll=null;
 function closeQris(){ clearInterval(qrisPoll); qrisPoll=null; const m=document.getElementById("qrisModal"); if(m) m.remove(); }
 function handleQrisProof(inp, orderCode){
   const f=inp.files&&inp.files[0]; if(!f) return;
+  if(!validProof(f)){ inp.value=""; return; }
   compressImage(f,900,0.72).then(async d=>{
     const {ok,data}=await apiRequest("POST",`/api/orders/${orderCode}/proof`,{payment_proof:d});
     if(!ok){ toast(data.error||"Gagal mengunggah bukti."); return; }
@@ -880,7 +894,7 @@ async function payWithQris(orderCode){
     </div>
     <p>Total: <b>${fmt(data.amount)}</b></p>
 
-    <!-- ===== KHUSUS SIMULASI SANDBOX, hapus blok ini saat production ===== -->
+    <!-- KHUSUS SIMULASI SANDBOX, hapus blok ini saat production -->
     <div style="border:1px dashed #c9a227;background:#fffbe8;border-radius:8px;padding:10px;margin:10px 0;font-size:12.5px;text-align:left">
       <b>Simulasi sandbox:</b> salin URL QR, buka simulator, tempel, lalu klik Scan QR.
       <div style="word-break:break-all;font-size:11px;margin:6px 0"><code>${esc(data.qr_url)}</code></div>
@@ -897,7 +911,7 @@ async function payWithQris(orderCode){
       <div style="font-weight:600;font-size:14px;margin-bottom:8px">Bukti pembayaran <span style="color:var(--err)">* wajib</span></div>
       <label class="btn btn-outline btn-sm btn-block" style="cursor:pointer;text-align:center">
         📷 Pilih foto bukti
-        <input type="file" accept="image/*" hidden onchange="handleQrisProof(this,'${orderCode}')">
+        <input type="file" accept="image/jpeg,image/png" hidden onchange="handleQrisProof(this,'${orderCode}')">
       </label>
       <div id="qrisProofPrev" style="text-align:center;margin-top:8px"></div>
       <p class="muted" style="font-size:12px;margin:8px 0 0">Unggah screenshot bukti setelah membayar. Pesanan baru diverifikasi admin setelah pembayaran dan bukti sama-sama diterima.</p>
