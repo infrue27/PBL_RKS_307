@@ -867,6 +867,7 @@ async function placeOrder(){
 
 /* QRIS DINAMIS (Midtrans) */
 let qrisPoll=null;
+function closeQris(){ clearInterval(qrisPoll); qrisPoll=null; const m=document.getElementById("qrisModal"); if(m) m.remove(); }
 let qrisPendingProof=null;
 function pickQrisProof(inp){
   const f=inp.files&&inp.files[0]; if(!f) return;
