@@ -868,19 +868,35 @@ async function placeOrder(){
 /* QRIS DINAMIS (Midtrans) */
 let qrisPoll=null;
 function closeQris(){ clearInterval(qrisPoll); qrisPoll=null; const m=document.getElementById("qrisModal"); if(m) m.remove(); }
-function handleQrisProof(inp, orderCode){
+let qrisPendingProof=null;
+function pickQrisProof(inp){
   const f=inp.files&&inp.files[0]; if(!f) return;
   if(!validProof(f)){ inp.value=""; return; }
-  compressImage(f,900,0.72).then(async d=>{
-    const {ok,data}=await apiRequest("POST",`/api/orders/${orderCode}/proof`,{payment_proof:d});
-    if(!ok){ toast(data.error||"Gagal mengunggah bukti."); return; }
+  compressImage(f,900,0.72).then(d=>{
+    qrisPendingProof=d;
     const prev=document.getElementById("qrisProofPrev");
     if(prev) prev.innerHTML=`<img class="proof-preview" src="${d}" alt="Bukti pembayaran">`;
-    toast("Bukti pembayaran terlampir.");
+    const btn=document.getElementById("qrisSubmitProofBtn");
+    if(btn) btn.disabled=false;
+    toast("Foto dipilih, klik Submit untuk mengunggah.");
   }).catch(()=>toast("Gagal membaca gambar."));
+}
+async function submitQrisProof(orderCode){
+  if(!qrisPendingProof){ toast("Pilih foto bukti dulu."); return; }
+  const btn=document.getElementById("qrisSubmitProofBtn");
+  if(btn){ btn.disabled=true; btn.textContent="Mengunggah..."; }
+  const {ok,data}=await apiRequest("POST",`/api/orders/${orderCode}/proof`,{payment_proof:qrisPendingProof});
+  if(!ok){
+    toast(data.error||"Gagal mengunggah bukti.");
+    if(btn){ btn.disabled=false; btn.textContent="✅ Submit bukti"; }
+    return;
+  }
+  toast("Bukti pembayaran terlampir.");
+  if(btn){ btn.textContent="Terunggah"; }
 }
 async function payWithQris(orderCode){
   closeQris();
+  qrisPendingProof=null;
   const {ok,data}=await apiRequest("POST",`/api/orders/${orderCode}/qris`);
   if(!ok){ toast(data.error||"Gagal membuat QRIS."); go("profile"); return; }
   const m=document.createElement("div");
@@ -909,12 +925,13 @@ async function payWithQris(orderCode){
     </div>
     <div class="proof-box" style="text-align:left">
       <div style="font-weight:600;font-size:14px;margin-bottom:8px">Bukti pembayaran <span style="color:var(--err)">* wajib</span></div>
-      <label class="btn btn-outline btn-sm btn-block" style="cursor:pointer;text-align:center">
+            <label class="btn btn-outline btn-sm btn-block" style="cursor:pointer;text-align:center">
         📷 Pilih foto bukti
-        <input type="file" accept="image/jpeg,image/png" hidden onchange="handleQrisProof(this,'${orderCode}')">
+        <input type="file" accept="image/jpeg,image/png" hidden onchange="pickQrisProof(this)">
       </label>
       <div id="qrisProofPrev" style="text-align:center;margin-top:8px"></div>
-      <p class="muted" style="font-size:12px;margin:8px 0 0">Unggah screenshot bukti setelah membayar. Pesanan baru diverifikasi admin setelah pembayaran dan bukti sama-sama diterima.</p>
+      <button id="qrisSubmitProofBtn" class="btn btn-block" style="margin-top:8px" disabled onclick="submitQrisProof('${orderCode}')">✅ Submit bukti</button>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">Pilih foto lalu klik Submit. Pesanan baru diverifikasi admin setelah pembayaran dan bukti sama-sama diterima.</p>
     </div>
     <button class="btn btn-outline btn-block" style="margin-top:12px" onclick="closeQris();go('profile')">Tutup, bayar nanti</button>`;
   document.body.appendChild(m);
