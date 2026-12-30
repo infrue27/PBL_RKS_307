@@ -1,0 +1,35 @@
+# Taruh di: .github/workflows/ci.yml (di root repo GitHub)
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "0 2 * * 1" # tiap Senin 02:00 UTC, supaya kerentanan baru di library ketahuan
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13" # sama dengan Dockerfile (python:3.13-slim)
+
+      - name: Pasang alat pemeriksa
+        run: pip install ruff bandit pip-audit
+
+      # Hanya error sungguhan (nama belum di-import, syntax error, dst.).
+      # Hapus "--select ..." kalau mau aturan standar ruff yang lebih ketat.
+      - name: Lint (ruff)
+        run: ruff check app --select E9,F63,F7,F82
+
+      # -ll = hanya temuan tingkat medium ke atas
+      - name: Keamanan kode (bandit)
+        run: bandit -r app -ll
+
+      # CVE-2026-137940 (Pillow, ImageMath): belum ada versi perbaikan dan fungsi ImageMath
+      # tidak dipakai di kode aplikasi. Hapus --ignore-vuln ini kalau Pillow sudah dirilis dengan perbaikan.
+      - name: Audit dependensi (pip-audit)
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
