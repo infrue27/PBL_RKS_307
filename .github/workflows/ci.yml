@@ -10,6 +10,14 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
+    jobs:
+    checks:
+      runs-on: ubuntu-latest
+      defaults:
+        run:
+          working-directory: homeywood-site
+      steps:
+        - uses: actions/checkout@v4
     steps:
       - uses: actions/checkout@v4
 
