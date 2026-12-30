@@ -1,4 +1,4 @@
-# Taruh di: .github/workflows/ci.yml (di root repo GitHub)
+# Taruh di: .github/workflows/ci.yml (akar repo PBL_RKS_307)
 name: CI
 
 on:
@@ -10,14 +10,9 @@ on:
 jobs:
   checks:
     runs-on: ubuntu-latest
-    jobs:
-    checks:
-      runs-on: ubuntu-latest
-      defaults:
-        run:
-          working-directory: homeywood-site
-      steps:
-        - uses: actions/checkout@v4
+    defaults:
+      run:
+        working-directory: homeywood-site
     steps:
       - uses: actions/checkout@v4
 
